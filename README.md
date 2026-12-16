@@ -21,7 +21,7 @@ reached 6–8 tok/s. **Project Maya** reached **22–24 tok/s on prose** after a
 hard answer test ([DeepSeek section](#deepseek-v41-flash-1017-and-1214-160-gb-1516-december)). Everything above that
 section was measured with 128 GB. The same 2-bit DeepSeek then ran **285 questions from five standard benchmarks**
 (GPQA Diamond 90.0%, MMLU-Pro 85.7%, IFEval 92.5%, AIME 2026 15/15), next to published frontier scores:
-[`tests/evalscope/`](tests/evalscope/).
+[DeepSeek-1214 EvalScope scores](tests/evalscope/README.md).
 
 **Short version**
 
@@ -544,7 +544,7 @@ DSpark off during the answer test, for every model).
   one item, close to noise; its cost is ~3x slower decoding.
 - **Standard benchmarks** (EvalScope, 285 questions, one night): GPQA Diamond 90.0% (the original weights: 90.9%),
   MMLU-Pro 85.7%, IFEval 92.5%, Global-MMLU Dutch + Vietnamese 91.7%, AIME 2026 15/15. Full table and a comparison
-  with frontier models from 2024 to 2026: [`tests/evalscope/`](tests/evalscope/).
+  with frontier models from 2024 to 2026: [DeepSeek-1214 EvalScope scores](tests/evalscope/README.md).
 
 ### Dual 3090 + 128 GB (not tested, our expectations)
 
