@@ -19,7 +19,9 @@ tuning attempts that did *not* help on this machine, with the RAM bandwidth Stra
 (748B MoE), first checkpoint 1017, then **1214** in Unsloth's UD-Q2_K_XL. llama.cpp, Unsloth's fork and ik_llama.cpp
 reached 6–8 tok/s. **Project Maya** reached **22–24 tok/s on prose** after a night of same-bits tuning, and 41/41 on our
 hard answer test ([DeepSeek section](#deepseek-v41-flash-1017-and-1214-160-gb-1516-december)). Everything above that
-section was measured with 128 GB.
+section was measured with 128 GB. The same 2-bit DeepSeek then ran **285 questions from five standard benchmarks**
+(GPQA Diamond 90.0%, MMLU-Pro 85.7%, IFEval 92.5%, AIME 2026 15/15), next to published frontier scores:
+[`tests/evalscope/`](tests/evalscope/).
 
 **Short version**
 
@@ -540,6 +542,9 @@ DSpark off during the answer test, for every model).
   the kind of arithmetic slip very low-bit experts make, and it thinks 59% longer than Q2_K_XL. We keep Q2_K_XL for quality.
 - For comparison, Qwen3.8-Flash-Next on Strata on the same box: 38/39 on the short items at 65–86 tok/s. DeepSeek's lead is
   one item, close to noise; its cost is ~3x slower decoding.
+- **Standard benchmarks** (EvalScope, 285 questions, one night): GPQA Diamond 90.0% (the original weights: 90.9%),
+  MMLU-Pro 85.7%, IFEval 92.5%, Global-MMLU Dutch + Vietnamese 91.7%, AIME 2026 15/15. Full table and a comparison
+  with frontier models from 2024 to 2026: [`tests/evalscope/`](tests/evalscope/).
 
 ### Dual 3090 + 128 GB (not tested, our expectations)
 
