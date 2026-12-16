@@ -1,0 +1,9 @@
+{"variants": [
+ {"name": "F1", "args": {"--dspark": "none"}, "ctx": [32, 128]},
+ {"name": "store_lru", "args": {"--dspark": "none", "--mmap-experts": "on", "--ssd-cache": "auto"}, "env": {"DS4_STORE_ROOM_GB": "6"}},
+ {"name": "store_lfu", "args": {"--dspark": "none", "--mmap-experts": "on", "--ssd-cache": "auto", "--ssd-policy": "lfu"}, "env": {"DS4_STORE_ROOM_GB": "6"}},
+ {"name": "copy_swap", "args": {"--dspark": "none", "--mmap-experts": "off"}, "env": {"MAYA_DS4_COPY_SWAP": "1"}},
+ {"name": "dspark_on", "args": {"--dspark": "on"}},
+ {"name": "eg_late", "args": {"--dspark": "none"}, "env": {"DS4_EG_LATE": "1"}},
+ {"name": "F2", "args": {"--dspark": "none"}}
+]}

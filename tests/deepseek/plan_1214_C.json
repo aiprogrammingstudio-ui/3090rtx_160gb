@@ -1,0 +1,112 @@
+{
+ "note": "2026-12-16, night5_1214.sh: Maya's documented same-bits opt-ins (docs/SETTINGS.md) on the daily setup, one group a variant; 'daily' repeats plan B's dspark_best, the reference and (with it) the noise bar; no_stream (added 05:55): the one-GPU decode path and the PCIe lane off, so the ~8.9 GB of VRAM they take (only 489 experts resident with them) goes to resident experts, as on Maya-XS (2,191)",
+ "variants": [
+  {
+   "name": "daily",
+   "args": {
+    "--mmap-experts": "on",
+    "--ssd-cache": "auto",
+    "--dspark": "on"
+   },
+   "env": {
+    "DS4_STORE_ROOM_GB": "6",
+    "DS4_STORE_PIN": "1",
+    "DS4_EG_LATE": "1"
+   }
+  },
+  {
+   "name": "no_stream",
+   "args": {
+    "--mmap-experts": "on",
+    "--ssd-cache": "auto",
+    "--dspark": "on"
+   },
+   "env": {
+    "DS4_STORE_ROOM_GB": "6",
+    "DS4_STORE_PIN": "1",
+    "DS4_EG_LATE": "1",
+    "MAYA_DS4_STREAM": "0",
+    "DS4_STREAM_WIN": "0",
+    "DS4_LAND": "0",
+    "DS4_STREAM_ZC": "0"
+   }
+  },
+  {
+   "name": "cpu_lane",
+   "args": {
+    "--mmap-experts": "on",
+    "--ssd-cache": "auto",
+    "--dspark": "on"
+   },
+   "env": {
+    "DS4_STORE_ROOM_GB": "6",
+    "DS4_STORE_PIN": "1",
+    "DS4_EG_LATE": "1",
+    "MAYA_DS4_LANE_PAR_QUANT": "1",
+    "MAYA_DS4_LANE_JOBS": "8"
+   }
+  },
+  {
+   "name": "draft_cost",
+   "args": {
+    "--mmap-experts": "on",
+    "--ssd-cache": "auto",
+    "--dspark": "on"
+   },
+   "env": {
+    "DS4_STORE_ROOM_GB": "6",
+    "DS4_STORE_PIN": "1",
+    "DS4_EG_LATE": "1",
+    "MAYA_DS4_DRAFT_COST": "1"
+   }
+  },
+  {
+   "name": "gpu_fuse",
+   "args": {
+    "--mmap-experts": "on",
+    "--ssd-cache": "auto",
+    "--dspark": "on"
+   },
+   "env": {
+    "DS4_STORE_ROOM_GB": "6",
+    "DS4_STORE_PIN": "1",
+    "DS4_EG_LATE": "1",
+    "DS4_ROUTER_ROWS": "2",
+    "MAYA_DS4_Q8MV_TC": "1",
+    "MAYA_DS4_HC_FUSE": "2",
+    "MAYA_DS4_ROUTE_FUSE": "2",
+    "MAYA_DS4_DECODE_TRIM": "15"
+   }
+  },
+  {
+   "name": "io",
+   "args": {
+    "--mmap-experts": "on",
+    "--ssd-cache": "auto",
+    "--dspark": "on"
+   },
+   "env": {
+    "DS4_STORE_ROOM_GB": "6",
+    "DS4_STORE_PIN": "1",
+    "DS4_EG_LATE": "1",
+    "MAYA_DS4_EG_RANDOM": "1",
+    "DS4_ENGRAM_PREFETCH": "1"
+   }
+  },
+  {
+   "name": "graphs",
+   "args": {
+    "--mmap-experts": "on",
+    "--ssd-cache": "auto",
+    "--dspark": "on",
+    "--reserve-mib": "1300"
+   },
+   "env": {
+    "DS4_STORE_ROOM_GB": "6",
+    "DS4_STORE_PIN": "1",
+    "DS4_EG_LATE": "1",
+    "MAYA_DS4_GRAPHS": "1"
+   }
+  }
+ ]
+}

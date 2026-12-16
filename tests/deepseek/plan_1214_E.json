@@ -1,0 +1,25 @@
+{
+ "note": "2026-12-16 ~07:55, night6_1214.sh. Plan C's 'graphs' won (17.17 vs 14.52) with CUDA graphs never armed: its --reserve-mib 1300 made the chunk rule pick 16384-token prompt chunks (lent from expert slots, 1013 VRAM experts) instead of 32768 (resident: 555). all_c16 sets the chunk explicitly; all_c16_graphs also arms CUDA graphs (DS4_STREAM_WIN=0: no_stream cost nothing here; graphs need ~500-700 MiB more reserve to instantiate). Every setting is documented as giving the same bits.",
+ "variants": [
+  {
+   "name": "all_c16",
+   "args": {"--mmap-experts": "on", "--ssd-cache": "auto", "--dspark": "on", "--prefill-chunk": "16384"},
+   "env": {"DS4_STORE_ROOM_GB": "6", "DS4_STORE_PIN": "1", "DS4_EG_LATE": "1",
+           "MAYA_DS4_LANE_PAR_QUANT": "1", "MAYA_DS4_LANE_JOBS": "8",
+           "MAYA_DS4_DRAFT_COST": "1",
+           "DS4_ROUTER_ROWS": "2", "MAYA_DS4_Q8MV_TC": "1", "MAYA_DS4_HC_FUSE": "2", "MAYA_DS4_ROUTE_FUSE": "2",
+           "MAYA_DS4_DECODE_TRIM": "15"}
+  },
+  {
+   "name": "all_c16_graphs",
+   "args": {"--mmap-experts": "on", "--ssd-cache": "auto", "--dspark": "on", "--prefill-chunk": "16384",
+            "--reserve-mib": "1300"},
+   "env": {"DS4_STORE_ROOM_GB": "6", "DS4_STORE_PIN": "1", "DS4_EG_LATE": "1",
+           "MAYA_DS4_LANE_PAR_QUANT": "1", "MAYA_DS4_LANE_JOBS": "8",
+           "MAYA_DS4_DRAFT_COST": "1",
+           "DS4_ROUTER_ROWS": "2", "MAYA_DS4_Q8MV_TC": "1", "MAYA_DS4_HC_FUSE": "2", "MAYA_DS4_ROUTE_FUSE": "2",
+           "MAYA_DS4_DECODE_TRIM": "15",
+           "DS4_STREAM_WIN": "0", "MAYA_DS4_GRAPHS": "1"}
+  }
+ ]
+}

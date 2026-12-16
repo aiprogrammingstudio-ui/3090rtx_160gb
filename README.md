@@ -1,4 +1,4 @@
-# One RTX 3090 + 128 GB RAM: six local LLM setups compared
+# One RTX 3090 + 160 GB RAM: local LLM setups compared (128 GB until December)
 
 Qwen3.8-Flash-Next 125B MoE (Strata, Q4 and Q5), Qwen3.8-27B (HyperQwen, llama.cpp, ninfer) and Inkling 2 Mini
 (HyperInkling), all on one 2016 workstation with one RTX 3090. We measured speed (1–6 parallel requests, long-prompt
@@ -14,6 +14,12 @@ capped at 250 W). **gpu-unlock** is active. We added **HyperQwen** (the 27B in 4
 same), a full speed rerun of every setup, first numbers for HyperQwen's **150K and 240K** profiles, and a list of Strata
 tuning attempts that did *not* help on this machine, with the RAM bandwidth Strata really uses
 ([27 November](#iommupt-and-a-full-rerun-27-november), [tuning](#tuning-strata-on-this-machine-what-did-not-help)).
+
+**What changed on 16 December 2026:** the RAM went from 128 to **160 GB** (all 8 slots), and we ran **DeepSeek-V4.1-Flash**
+(748B MoE), first checkpoint 1017, then **1214** in Unsloth's UD-Q2_K_XL. llama.cpp, Unsloth's fork and ik_llama.cpp
+reached 6–8 tok/s. **Project Maya** reached **22–24 tok/s on prose** after a night of same-bits tuning, and 41/41 on our
+hard answer test ([DeepSeek section](#deepseek-v41-flash-1017-and-1214-160-gb-1516-december)). Everything above that
+section was measured with 128 GB.
 
 **Short version**
 
@@ -32,7 +38,7 @@ tuning attempts that did *not* help on this machine, with the RAM bandwidth Stra
 |---|---|
 | Workstation | Dell Precision T5810 (bought used) |
 | CPU | Xeon E5-2699 v4, 22 cores (Broadwell, 2016) |
-| RAM | 128 GB DDR4-2400 ECC RDIMM, 4 channels (~77 GB/s) |
+| RAM | 160 GB DDR4-2400 ECC RDIMM since December (2x32 + 6x16 GB, all 8 slots); **128 GB for the November tests**; 4 channels (~77 GB/s) |
 | GPU | RTX 3090 24 GB (not Ti), PCIe 3.0 x16, no Resizable BAR, headless |
 | GPU power | **370 W limit** (the card's default; it allows 100–390 W) |
 | PSU | Dell 685 W for the board, CPU and the 75 W PCIe slot; a **1400 W server PSU with a breakout board** for the card's two 8-pin connectors |
@@ -413,6 +419,140 @@ The first harness version cut off code that contained `` ``` `` inside strings, 
 fixed harness is the one in this repo, and the reruns are in `results_r2_*.json`. Always check your harness with
 reference solutions before blaming the model.
 
+## DeepSeek-V4.1-Flash 1017 and 1214 (160 GB, 15–16 December)
+
+DeepSeek-V4.1-Flash is a 748B MoE (MIT). It does not fit in 24 GB of VRAM + 160 GB of RAM (~184 GB in all) at any
+useful quant, so part of the experts are read from the NVMe while it runs. The question was how fast it can still be,
+and at what quality.
+
+### What was run
+
+| | 1017 (15 December) | **1214 (16 December), the daily setup** | 1214 Maya-XS |
+|---|---|---|---|
+| Quant | Maya-S (Maya's own: experts IQ2_XXS/IQ3_XXS, dense Q8_0) | **Unsloth UD-Q2_K_XL** | Maya-XS (experts ~1.6 bits: IQ1_S, part IQ2_XXS) |
+| Quality (vs the original) | Maya: 92.6% same next token | Unsloth: 94.5% top-1, KLD 0.037 | Unsloth's IQ1_S / IQ1_M class: 88.5–91% top-1 |
+| Files | 339.5 GB | 334.8 GB: 199.6 GB of weights + a 135 GB Engram table that stays on the SSD | 116.8 GB of weights, + the same Unsloth table |
+| From the SSD while decoding | ~10 GB of experts | ~35–45 GB of experts | nothing |
+| Engine | [Project Maya](https://github.com/mw00/project-maya) 1.2.16 | Maya 1.2.17 (needed for 1214) | same |
+
+Two NVMe drives on PCIe 3.0, the shards spread over both. Maya reads Unsloth's GGUFs: its `tools/ds4/pack_gguf.py`
+(with `--drafter` pointing at Maya's 1214 DSpark drafter) builds a small pack next to the files and keeps Unsloth's
+Engram table.
+
+### llama.cpp, Unsloth's fork and ik_llama.cpp: 6–8 tok/s
+
+The command follows Unsloth's guide, with all MoE experts on the CPU and the Engram table read on demand from the SSD:
+
+```
+llama-server -m /path/to/UD-Q2_K_XL/<first shard>.gguf --jinja -ngl 999 --cpu-moe \
+  -ot per_layer_token_embd.weight=CPU --load-mode mmap --lazy-mode on \
+  -fa on -c 32768 -np 1 -t 22 -ub 2048 -b 4096 \
+  --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0
+```
+
+Greedy, one fresh start per row, a maths prompt (500 tokens) and a prose prompt (400 tokens):
+
+| Engine | Setting | Maths / prose tok/s | SSD reads during decode |
+|---|---|---|---|
+| llama.cpp mainline (`08c00f2`, Dec 2026) | no expert cache | 6.6 / 6.3 | 290–370 MB/s |
+| | `--moe-cache-mib 8192 --moe-cache-cpu-share 1.0` | 7.2 / 6.2 | ~400 MB/s |
+| | `--moe-cache-mib 8192 --moe-cache-cpu-share 0.5` | 7.9 / 6.0 | 310–370 MB/s |
+| Unsloth's fork (the engine behind "Unsloth Desktop") | no expert cache | 5.9 / 6.1 | 370–530 MB/s |
+| ik_llama.cpp | no expert cache | 7.4 / 7.4 | 245–380 MB/s |
+| | `--moe-cache-mib 8192 --moe-cache-policy classlru --moe-cache-cpu-share 0.5` | 7.4 / 6.4 | 210–360 MB/s |
+
+- llama.cpp's default sampler (top-k 40, top-p 0.95, min-p 0.05) is not DeepSeek's: set `--temp 1.0 --top-p 1.0 --top-k 0 --min-p 0`.
+- ik_llama.cpp with `--cpu-moe` tries to pin all CPU weights (304 GiB here) and fails. `GGML_CUDA_NO_PINNED=1` fixes it.
+- Unsloth's fork is older than mainline (no `--ple`, no `--moe-cache-cpu-share`) and was not faster.
+- The VRAM expert cache did not help. The experts that miss in RAM are read through the page cache in ~128 KB pieces,
+  so the SSD delivers only a few hundred MB/s, and the CPU does most of the expert maths anyway.
+
+A thinking model writes 3–5K tokens for a hard answer: about 10 minutes at these speeds.
+
+### Project Maya: from 8.1 to 18.6 tok/s in one night
+
+Maya has its own DeepSeek engine. On this box it differs from llama.cpp in four ways: a routing profile, calibrated on
+your own prompts, puts the hottest experts in VRAM; a "CPU lane" computes the routed experts that live in RAM (about
+half of each token's time here); a pinned LRU **RAM store of whole experts**, whose misses are read whole from the NVMe
+with O_DIRECT by several threads; and DSpark speculative decoding.
+
+How we swept it ([`tests/deepseek/`](tests/deepseek/): `ds4_sweep2.py` and the plan files):
+- **Frozen state:** the routing profile was calibrated once on 20 held-out prompts and kept read-only, so every run is comparable.
+- **Same runs for every variant:** a fresh start, greedy decoding of 4 prompts (prose, code, maths, code edit;
+  630–1,800 tokens each), prefill at 8K and 32K, and a question about a real ~32K-token document.
+- **Noise first:** the reference runs at the start and again at the end. A setting wins only if it beats the reference
+  by more than max(the reference's run-to-run difference, 3%).
+- **Only settings that keep the same weights and skip no work** (Maya documents most of its options as giving "the same
+  bits"). No smaller quant, no expert skipping, no approximate draft checking.
+
+| Step (UD-Q2_K_XL) | Mean decode tok/s, 4 prompts | Change |
+|---|---|---|
+| Maya's default (`--mmap-experts auto`: 82% of the CPU-side experts copied to RAM, the rest read through the page cache) | 8.14 | |
+| RAM store: `--mmap-experts on --ssd-cache auto`, `DS4_STORE_ROOM_GB=6` | 13.50 | +66% |
+| Store pinned for the GPU: `DS4_STORE_PIN=1` | 13.92 | +3% |
+| DSpark + `DS4_EG_LATE=1` | 15.04 | +8% |
+| `--prefill-chunk 16384` + Maya's same-bits CPU-lane, kernel and draft options | **18.59** | +24% |
+| For scale: llama.cpp / Unsloth's fork / ik_llama.cpp (maths and prose prompts) | 6–7.9 | |
+
+The daily setup:
+
+```
+args: --mmap-experts on --ssd-cache auto --dspark on --prefill-chunk 16384
+env:  DS4_STORE_ROOM_GB=6 DS4_STORE_PIN=1 DS4_EG_LATE=1
+      MAYA_DS4_LANE_PAR_QUANT=1 MAYA_DS4_LANE_JOBS=8 MAYA_DS4_DRAFT_COST=1
+      DS4_ROUTER_ROWS=2 MAYA_DS4_Q8MV_TC=1 MAYA_DS4_HC_FUSE=2
+      MAYA_DS4_ROUTE_FUSE=2 MAYA_DS4_DECODE_TRIM=15
+thinking budget: 32768, 128K context
+```
+
+What we learned:
+- **`--prefill-chunk 16384` was the biggest win after the store.** On one 24 GB card, Maya's default 32K prompt chunk
+  passed its size estimate but failed the real free-memory check after loading, so ~7–8 GB of prompt buffers stayed
+  resident instead of being lent from expert slots. With 16K chunks the card held 1,065 experts in VRAM instead of
+  555 (+18–23% decode). The cost: a 32K document's first token came after ~41 s instead of ~28 s; prompts up to ~12K
+  tokens are unchanged. You only see this with `--verbose`.
+- **DSpark only pays with the RAM store:** +8% there, −15% with the default copy, −28% when every expert fits in RAM
+  (Maya-XS, and 1017 Maya-S).
+- **CUDA graphs (`MAYA_DS4_GRAPHS=1`) crash on one GPU with DSpark + the store:** they failed to instantiate and the
+  engine exited once. Leave them off.
+- **Measure the noise.** The code-edit prompt moved by 3 tok/s between identical runs.
+- **The GPU is not the bottleneck** (~260 W in decode on Q2_K_XL): the 22 Broadwell cores of the CPU lane and the SSD set the pace.
+
+### Speed and quality
+
+Speed test (one request, 370 W) and our answer test: 39 hard + expert short items and two items at 128K tokens
+(maths, code, reasoning; the same set as for the Qwen models on our other pages; thinking budget 12,288 tokens and
+DSpark off during the answer test, for every model).
+
+| | 1017 Maya-S | **1214 UD-Q2_K_XL, daily setup** | 1214 Maya-XS |
+|---|---|---|---|
+| Decode, prose, 512 tokens (3 runs) | 18.5 / 18.7 / 18.7 | **22.2 / 24.1 / 23.8** (DSpark on, 85–89% of drafts kept) | 36.2 / 37.3 / 37.6 |
+| Decode, code (3 runs) | 13.8 / 13.2 / 13.1 | **18.6 / 14.5 / 16.0** | 28.4 / 22.9 / 23.6 |
+| Prefill 8K / 30K tok/s | 750 / 1,500 | 625 / 1,140 | 1,020 / 1,605 |
+| Answer test, 39 short + two 128K | **41 / 41** | **41 / 41** | 40 / 41 |
+| Tokens written for the 39 short items | 73,272 | **47,222** | 74,977 |
+| First token of a 128K prompt | 72–78 s | 84–87 s | 73–76 s |
+
+- 1214 reached the same 41 with 36% fewer tokens than 1017, so it finished the hard set sooner despite decoding a bit
+  slower in the test configuration. The test is near its ceiling for both: it shows Q2_K_XL lost nothing visible, not
+  that 1214 is smarter.
+- **Maya-XS is the fast option**, because everything fits in RAM + VRAM. Its one miss was a long exact count off by 8,
+  the kind of arithmetic slip very low-bit experts make, and it thinks 59% longer than Q2_K_XL. We keep Q2_K_XL for quality.
+- For comparison, Qwen3.8-Flash-Next on Strata on the same box: 38/39 on the short items at 65–86 tok/s. DeepSeek's lead is
+  one item, close to noise; its cost is ~3x slower decoding.
+
+### Dual 3090 + 128 GB (not tested, our expectations)
+
+- 176 GB in all, so with UD-Q2_K_XL ~45–60 GB of experts come from the SSD, more than here. UD-IQ2_XXS (165.3 GB of
+  weights, 92.9% top-1) nearly fits and may be the better trade.
+- llama.cpp: replace `--cpu-moe` with `--n-cpu-moe N` (first N of the 40 layers' experts on the CPU; each layer is
+  ~4.7 GB in Q2_K_XL). Start around N=36 and lower it until VRAM is full. Our guess: 4–7 tok/s.
+- Maya: 48 GB roughly doubles the VRAM experts. Our guess: 10–20 tok/s on Q2_K_XL, mostly set by the CPU's memory
+  bandwidth and the NVMe. A dual-channel desktop CPU will make the CPU lane slower than this 4-channel Xeon.
+
+Caveats: Maya is a young project, so treat it as an experiment. All numbers come from one machine and two nights of
+sweeps. Unsloth's "RAM + VRAM" figure for a quant (86–92 GB for Q2_K_XL) is what you need to *start*, not to run fast.
+
 ## What we take from this
 
 - **For chat, writing and tools with several users: HyperQwen.** It gives the 27B's quality at 2–3.6x llama.cpp's speed
@@ -430,6 +570,9 @@ reference solutions before blaming the model.
 - **`iommu=pt` is free speed** for engines that copy a lot between RAM and GPU (Strata, Inkling's RAM prompt cache):
   +7–15% prefill. Engines that keep everything in VRAM gain nothing.
 - **Several users at once: HyperQwen 150K.** Strata, the 125B, answers one request at a time.
+- **The most accurate model on this box: DeepSeek-V4.1-Flash-1214 on Project Maya** (41/41 on our hard set), at 22–24
+  tok/s on prose. Strata stays our default: ~3x the decode, 2x the prefill, 256K context. For a 700B+ MoE that does not
+  fit in RAM, the engine's expert handling matters more than anything else (Maya ~2.5x llama.cpp here).
 
 ## Caveats
 
