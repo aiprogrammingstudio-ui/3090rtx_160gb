@@ -1,4 +1,4 @@
-# Output of summarize.py for the 2026-12-16 night run (Project Maya 1.2.17, DeepSeek-V4.1-Flash 1214 UD-Q2_K_XL, EvalScope 1.16.0)
+# Output of summarize.py for the 2026-12-16 night run (Project Maya 1.2.19, DeepSeek-V4.1-Flash 1214 UD-Q2_K_XL, EvalScope 1.16.0)
 
 
 ## night_maya-ds4_20261216

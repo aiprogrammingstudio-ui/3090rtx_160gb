@@ -8,6 +8,10 @@ The model: DeepSeek-V4.1-Flash **1214**, a 748B MoE, in Unsloth's **UD-Q2_K_XL**
 average), served by [Project Maya](https://github.com/mw00/project-maya) 1.2.19 (the speed tests on the main page used 1.2.17). Part of the experts are read from the
 NVMe while it runs.
 
+**17 December:** two more local setups ran the same 285 questions: Qwen3.8-Flash-Next (125B MoE, 5-bit) on Strata and
+Qwen4-35B-A3B on HyperQwen. See [Three local models side by side](#three-local-models-side-by-side-17-december),
+with speed, context and every answer that was cut off.
+
 ## Result
 
 | Benchmark | What it tests | Questions | Score | ±95% | Answers cut off |
@@ -98,6 +102,98 @@ Vietnamese result has no outside reference; the fair one would be a cloud model 
 In short: on these benchmarks, a 2-bit quant on a used 2016 workstation with one consumer GPU scores like the best
 cloud models of 2025, and a few points behind the newest ones.
 
+## Three local models side by side (17 December)
+
+The same 285 questions, settings and output caps on the same box, one model at a time. Summary tables:
+[Flash-Next](summary_qwen3.8-flash-next_ud-q5_k_xl.md), [Qwen4](summary_qwen4-35b-a3b_nvfp4.md).
+
+### Scores
+
+"Paired" compares the same questions: ± is the 95% margin of the difference.
+
+| Benchmark | Questions | DeepSeek 2-bit | Flash-Next 5-bit | Qwen4 | Flash-Next − DeepSeek (paired) | Flash-Next − Qwen4 (paired) |
+|---|---|---|---|---|---|---|
+| IFEval | 80 | 92.5% | **92.5%** | 77.5% | 0.0 ±5 | **+15.0 ±9** |
+| GPQA Diamond (16K) | 60 | 90.0% | **93.3%** | 75.0% | +3.3 ±9 | **+18.3 ±11** |
+| MMLU-Pro | 70 | **85.7%** | 80.0% | 84.3% | −5.7 ±7 | −4.3 ±9 |
+| Global-MMLU nl + vi | 60 | **91.7%** (27 + 28) | 90.0% (27 + 27) | 85.0% (26 + 25) | −1.7 ±6 | +5.0 ±7 |
+| AIME 2026 (32K) | 15 | **100%** | **100%** | 86.7% | 0 | +13.3 ±18 |
+| **All** | **285** | **90.5%** ±3 | **89.5%** ±4 | **80.7%** ±5 | | |
+
+- **DeepSeek and Flash-Next are level** (90.5 vs 89.5%). Flash-Next leads GPQA, DeepSeek leads MMLU-Pro; both
+  differences are inside the margin.
+- **Qwen4 is 9–10 points behind**, almost all of it in IFEval and GPQA, where the gap is beyond the margin.
+- **History is weak for all three** on MMLU-Pro (Flash-Next 1/5, the other two 2/5). Five questions is a hint only.
+
+### Setup
+
+| | DeepSeek | Flash-Next | Qwen4 |
+|---|---|---|---|
+| Model | DeepSeek-V4.1-Flash 1214 (748B MoE) | Qwen3.8-Flash-Next (125B MoE) | Qwen4-35B-A3B (MoE) |
+| Quant | Unsloth **UD-Q2_K_XL** (~2.1 bits per weight) | Unsloth **UD-Q5_K_XL** | NVFP4 experts, int8 dense layers and LM head |
+| Engine | [Project Maya](https://github.com/mw00/project-maya) 1.2.19, DSpark drafts | Strata 0.2.33 (engine 0.1.73), DFlash2 drafts | [HyperQwen](https://github.com/syv-ai/HyperQwen) `5db33c8` (patched vLLM), MTP drafts |
+| Where the weights are | GPU + RAM, part of the experts read from NVMe | GPU + experts in RAM | all on the GPU |
+| Context the server allows | 128K | 256K (int8 KV cache) | 48K (fp8 KV cache) |
+| Prefill 8K / 30K prompt, tok/s | 625 / 1,140 | ~980 / ~2,990 | ~6,150 / ~5,900 |
+| Decode, speed test (512 tokens of prose), tok/s | 22–24 | ~63 | ~289 |
+| **Time for the 285 questions** | **~9 h** | **4.6 h** | **34 min** |
+
+Prefill and the 512-token speed test come from our separate speed tests on the same box, not from this benchmark
+(the Maya prefill was measured with 1.2.17).
+
+### Answers cut off (counted as wrong)
+
+| Model | IFEval (16K) | GPQA (16K) | MMLU-Pro (16K) | Global-MMLU (16K) | AIME (32K) | Total |
+|---|---|---|---|---|---|---|
+| DeepSeek | 0 | 3 | 0 | 0 | 0 | 3 |
+| Flash-Next | 0 | **0** | 0 | 0 | 0 | **0** |
+| Qwen4 | 1 | **10** | 0 | 0 | 2 | 13 |
+
+The models think before they answer. An answer that is still thinking at the cap never gets its answer line, so it
+counts as wrong. We read the end of each GPQA cut-off and compared it with the answer key:
+- **DeepSeek, 1 of 3 on track:** one had already reached the right answer and was writing it up; the other two were
+  still undecided, not looping.
+- **Qwen4, 1–2 of 10 on track:** 1–2 were leaning to the right answer, 6 were still exploring without an answer, 1 was
+  leaning to a wrong one, and 1 was looping (it wrote the same wrong final answer ~1,100 times).
+- **What a 32K cap would give:** DeepSeek about +1 question (~91.7%), Qwen4 about +1–3 (~77–80%). Most of Qwen4's
+  cut-offs show real struggle, not just a low cap. That is why 16K stays our default.
+- **Flash-Next never came close:** its longest GPQA answer was 13.1K tokens of 16K, its longest AIME answer 25.6K of 32K.
+
+### Decode speed during the benchmark, tok/s
+
+Output tokens ÷ time per question. The time includes prefill, so this is a little below pure decode. The tests with
+short answers come out lowest because prefill is a bigger share of their time.
+
+| Test | DeepSeek | Flash-Next | Qwen4 |
+|---|---|---|---|
+| IFEval | 18.6 | 63.1 | 272 |
+| GPQA Diamond | 18.6 | 60.7 | 331 |
+| MMLU-Pro | 16.0 | 56.1 | 297 |
+| Global-MMLU | 13.1 | 51.2 | 253 |
+| AIME 2026 | 20.2 | 62.9 | 365 |
+
+### Context used, tokens
+
+The prompt is the question; the answer includes the thinking. Prompt sizes differ a little per tokenizer, so the
+range over the three models is shown.
+
+| Test | Prompt avg / max | DeepSeek answer avg / max | Flash-Next answer avg / max | Qwen4 answer avg / max |
+|---|---|---|---|---|
+| IFEval | 70–100 / 159–189 | 2.0K / 12.0K | 1.8K / 13.7K | 2.0K / **16.4K (cap)** |
+| GPQA Diamond | 260–300 / 525–588 | 3.7K / **16.4K (cap)** | **6.3K** / 13.1K | 4.4K / **16.4K (cap)** |
+| MMLU-Pro | 300–340 / 1.2K–1.6K | 1.3K / 12.7K | 3.0K / 12.8K | 0.9K / 8.2K |
+| Global-MMLU | 230–285 / 650–980 | 0.5K / 6.7K | 1.1K / 8.7K | 0.4K / 3.3K |
+| AIME 2026 | 170–200 / 410–440 | 4.5K / 9.8K | **13.6K** / 25.6K | 8.1K / **32.8K (cap)** |
+| Longest prompt + answer vs server context | | 16.8K of 128K | 25.8K of 256K | 33.0K of 48K |
+
+### What this means
+
+- **Prefill hardly matters here:** every prompt is under 1,600 tokens, 1–2 seconds at most. The time is decode.
+- **The output cap is the limit, not the context:** no test came near any server's context.
+- **Flash-Next thinks the most**: 1.7× DeepSeek's tokens on GPQA, 3× on AIME. So its ~3× faster decode gives
+  only ~2× faster questions. Its long thinking stays under the cap, which likely helps its GPQA score.
+- **The trade-off:** DeepSeek 90.5% in ~9 hours, Flash-Next 89.5% in 4.6 hours, Qwen4 80.7% in 34 minutes.
+
 ## How it was run
 
 - **EvalScope 1.16.0** (pinned), OpenAI-compatible API mode, **one request at a time**, streaming.
@@ -141,7 +237,7 @@ where it stopped.
   with each other by 1–3 points (one even lists 99.8% on GPQA for a model Epoch measures at 96.8%). Where they differ we
   show a range or the more careful source (Epoch, Vals). Some 2025 numbers are the labs' launch figures as widely
   reported; some 2026 model names appear on a single aggregator only.
-- **Project Maya is a young project.** Treat it as an experiment.
+- **Project Maya and HyperQwen are young projects** (HyperQwen has no tagged releases yet). Treat them as experiments.
 
 ## Sources
 
