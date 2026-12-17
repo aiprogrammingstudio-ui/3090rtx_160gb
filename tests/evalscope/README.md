@@ -5,7 +5,7 @@ of this box (one RTX 3090, 160 GB of DDR4, two PCIe 3.0 NVMe drives) ran a stand
 285 questions from five public benchmarks, through [EvalScope](https://github.com/modelscope/evalscope).
 
 The model: DeepSeek-V4.1-Flash **1214**, a 748B MoE, in Unsloth's **UD-Q2_K_XL** (199.6 GB of weights, about 2.1 bits per weight on
-average), served by [Project Maya](https://github.com/mw00/project-maya) 1.2.17. Part of the experts are read from the
+average), served by [Project Maya](https://github.com/mw00/project-maya) 1.2.19 (the speed tests on the main page used 1.2.17). Part of the experts are read from the
 NVMe while it runs.
 
 ## Result
@@ -108,7 +108,7 @@ cloud models of 2025, and a few points behind the newest ones.
   answers (from the next run on, GPQA too).
 - **Same questions for every model:** each benchmark is shuffled with seed 42 before taking the first N, so a
   smaller N is always a subset of a bigger one.
-- **Engine:** Project Maya 1.2.17 in its daily configuration for this box, with DSpark speculative decoding on
+- **Engine:** Project Maya 1.2.19 (`maya-ds4 1.2.19`, build f8cbd3e0) in its daily configuration for this box, with DSpark speculative decoding on
   (drafts are verified by the full model, so the answers don't change).
 - **Time:** about 9 hours for the 285 questions, at 13–19 tok/s. GPQA was the slowest at 3.4 min per question, Global-MMLU
   the fastest at 0.6 min. Maya returns the thinking inside the answer text, so the "Thinking tok/item" column in the
