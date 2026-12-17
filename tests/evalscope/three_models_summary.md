@@ -14,14 +14,18 @@ benchmarks, with the same settings. This page is the short version; the details 
 
 ## Scores: how many answers were right
 
-| Benchmark | What it tests | Questions | DeepSeek | Flash-Next | Qwen4 |
-|---|---|---|---|---|---|
-| IFEval | following format instructions | 80 | **92.5%** | **92.5%** | 77.5% |
-| GPQA Diamond | graduate-level science | 60 | 90.0% | **93.3%** | 75.0% |
-| MMLU-Pro | 14 subjects, 10 options each | 70 | **85.7%** | 80.0% | 84.3% |
-| Global-MMLU | knowledge in Dutch and Vietnamese | 60 | **91.7%** | 90.0% | 85.0% |
-| AIME 2026 | competition math | 15 | **100%** | **100%** | 86.7% |
-| **All** | | **285** | **90.5%** | **89.5%** | **80.7%** |
+The models think before they answer, and each answer has a length limit (the **answer cap**, in tokens, thinking
+included). An answer that is still thinking when it reaches the cap is **cut off**: it gives no answer and counts as
+wrong. The numbers in brackets are those cut-offs.
+
+| Benchmark | What it tests | Questions | Answer cap | DeepSeek | Flash-Next | Qwen4 |
+|---|---|---|---|---|---|---|
+| IFEval | following format instructions | 80 | 16K tokens | **92.5%** | **92.5%** | 77.5% (1 cut off) |
+| GPQA Diamond | graduate-level science | 60 | 16K tokens | 90.0% (3 cut off) | **93.3%** | 75.0% (10 cut off) |
+| MMLU-Pro | 14 subjects, 10 options each | 70 | 16K tokens | **85.7%** | 80.0% | 84.3% |
+| Global-MMLU | knowledge in Dutch and Vietnamese | 60 | 16K tokens | **91.7%** | 90.0% | 85.0% |
+| AIME 2026 | competition math | 15 | 32K tokens | **100%** | **100%** | 86.7% (2 cut off) |
+| **All** | | **285** | | **90.5%** (3 cut off) | **89.5%** (none) | **80.7%** (13 cut off) |
 
 With this many questions, differences under ~4 points overall (~8 per benchmark) can be chance.
 **DeepSeek and Flash-Next are level; Qwen4 is about 10 points behind**, mostly on instructions and science.

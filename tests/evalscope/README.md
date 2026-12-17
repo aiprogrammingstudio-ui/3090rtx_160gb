@@ -38,13 +38,16 @@ the summary script is in [`summary_deepseek_1214_ud-q2_k_xl.md`](summary_deepsee
 
 ## Compared with frontier models from 2025 and 2026
 
-Published numbers, collected on 16 December 2026. Each lab measures with its own setup (number of attempts,
+Our three local runs on top (same 285 questions; the 16 December DeepSeek run, the two Qwen runs on 17 December),
+then published numbers, collected on 16 December 2026. We did not look up published scores for Flash-Next and Qwen4. Each lab measures with its own setup (number of attempts,
 thinking budget, tools for math), so read these as rough positions. Differences below ~3 points mean nothing, and our
 own margin is ±6–8 points.
 
 | Model (release) | GPQA Diamond | MMLU-Pro | AIME 2026 | AIME 2025 | IFEval | Source |
 |---|---|---|---|---|---|---|
-| **DeepSeek-V4.1-Flash 1214, UD-Q2_K_XL, one RTX 3090** | **90.0 (±8)** | **85.7 (±8)** | **100 (15/15)** | – | **92.5 (±6)** | this run |
+| **DeepSeek-V4.1-Flash 1214, UD-Q2_K_XL (2-bit), Project Maya, one RTX 3090** | **90.0 (±8)** | **85.7 (±8)** | **100 (15/15)** | – | **92.5 (±6)** | this run |
+| **Qwen3.8-Flash-Next 125B, UD-Q5_K_XL (5-bit), Strata, one RTX 3090** | **93.3 (±6)** | **80.0 (±9)** | **100 (15/15)** | – | **92.5 (±6)** | this run |
+| **Qwen4-35B-A3B, NVFP4 experts (4-bit), HyperQwen, one RTX 3090** | **75.0 (±11)** | **84.3 (±9)** | **86.7 (13/15)** | – | **77.5 (±9)** | this run |
 | *DeepSeek-V4.1-Flash, original weights* | *90.9* | – | *97.5* | – | – | DeepSeek report; AMD |
 | *DeepSeek-V4.1-Flash, MXFP4 (4-bit)* | *88.6* | – | *97.7* | – | – | AMD |
 | **Late 2026, closed** | | | | | | |
@@ -98,6 +101,14 @@ Vietnamese result has no outside reference; the fair one would be a cloud model 
 - **MMLU-Pro 85.7:** level with the best 2025 open models (Kimi K2 Thinking, DeepSeek V3.2, R1-0528, all ~85),
   4–7 points below Gemini 3 Pro, Claude Opus 4.5 and the 2026 leaders, within or near our ±8.
 - **AIME 2026 and IFEval:** at the top of what is published. AIME no longer separates models at this level.
+
+**Where the other two local models stand:**
+- **Flash-Next 5-bit:** GPQA 93.3 is above every 2025 model and close to the late-2026 closed models (Grok 4.6 94.7,
+  GPT-5.6 Sol 95.2), within our margin. MMLU-Pro 80.0 is its weak spot: below the 2025 open models (~85), between
+  Claude 3.5 Sonnet (~78) and DeepSeek-R1 (84.0). AIME 15/15 and IFEval 92.5 match DeepSeek.
+- **Qwen4-35B-A3B:** about early-2025 level. GPQA 75.0 sits between DeepSeek-R1 (71.5) and o1 (~78); 10 of its 60
+  answers were cut off at 16K tokens and count as wrong. MMLU-Pro 84.3 matches DeepSeek-R1 and Qwen3-235B Thinking
+  (~84), a model about seven times its size. IFEval 77.5 is well below Qwen3-235B Instruct (88.7).
 
 In short: on these benchmarks, a 2-bit quant on a used 2016 workstation with one consumer GPU scores like the best
 cloud models of 2025, and a few points behind the newest ones.
