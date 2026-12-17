@@ -23,6 +23,10 @@ section was measured with 128 GB. The same 2-bit DeepSeek then ran **285 questio
 (GPQA Diamond 90.0%, MMLU-Pro 85.7%, IFEval 92.5%, AIME 2026 15/15), next to published frontier scores:
 [DeepSeek-1214 EvalScope scores](tests/evalscope/README.md).
 
+**17 December 2026:** the same 285 questions on Qwen3.8-Flash-Next (Strata) and Qwen4-35B-A3B (HyperQwen). DeepSeek
+90.5%, Flash-Next 89.5%, Qwen4 80.7%, in ~9 hours, 4.6 hours and 34 minutes:
+[three models: scores, speed, time and context](tests/evalscope/three_models_summary.md).
+
 **Short version**
 
 - **Best all-rounder: HyperQwen.** It runs the same Qwen3.8-27B as llama.cpp, at **129 tok/s** with one request and
